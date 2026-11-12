@@ -11,6 +11,7 @@ A Zotero plugin that answers `Q:` questions you write inside notes — silently,
 ![OpenAI Compatible](https://img.shields.io/badge/API-OpenAI--compatible-412991?logo=openai&logoColor=white)
 ![Open Prompt](https://img.shields.io/badge/Open%20Prompt-public-2C7A7B)
 ![Vibe Coding](https://img.shields.io/badge/Vibe%20Coding-Agent%20Reproducible-111111)
+[![Zotero Plugins Atlas grade](https://zoteroplugins.org/badge/zotero-paper-partner.svg)](https://zoteroplugins.org/p/zotero-paper-partner "Third-party rating details and test coverage")
 
 [Download](https://github.com/QinSihan/zotero-paper-partner/releases/latest) · [Report an issue](https://github.com/QinSihan/zotero-paper-partner/issues) · [中文说明](./README.zh-CN.md)
 
