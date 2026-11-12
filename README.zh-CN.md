@@ -59,7 +59,7 @@ Zotero 7–10（在 Zotero 9 和 10.0.6 上测试通过）。支持任何 OpenAI
 
 ## 开发说明
 
-插件是一个轻量的 JavaScript 附加组件：`bootstrap.js` 包含笔记处理与 API 调用逻辑，`prefs.xhtml` 是设置界面，`manifest.json` 定义插件信息。不需要安装依赖或进行构建。
+插件是一个轻量的 JavaScript 附加组件：`bootstrap.js` 包含笔记处理与 API 调用逻辑，`prefs.xhtml` 是设置界面，`manifest.json` 定义插件信息。打包无需 Node.js 或构建步骤。
 
 修改后，在仓库根目录运行以下命令打包（需要 `zip`）：
 
@@ -67,12 +67,28 @@ Zotero 7–10（在 Zotero 9 和 10.0.6 上测试通过）。支持任何 OpenAI
 zip -j paper-partner.xpi manifest.json bootstrap.js prefs.xhtml icon.png icon@2x.png
 ```
 
-按照上面的安装步骤，将生成的 `paper-partner.xpi` 安装到 Zotero。提交修改前，可以用一份临时笔记进行检查：
+按照上面的安装步骤，将生成的 `paper-partner.xpi` 安装到 Zotero。
 
-- 写一段简短上下文和一个 `Q:` 问题，按 Enter，确认回答出现在问题下方。
-- 在请求进行时修改上下文，确认旧回答不会被当作有效结果静默写回。
-- 检查 API 失败时是否显示 `A[error]`，并确认问题和周围的笔记内容没有丢失。
+### 自动化笔记测试
 
-这些是手动检查；仓库目前没有自动化测试套件。[反馈问题](https://github.com/QinSihan/zotero-paper-partner/issues)时，请附上 Zotero 版本、插件版本和复现步骤。
+使用 Node.js 24.x（24.15 或更新的 24.x 版本），在仓库根目录运行以下命令。
+
+```sh
+npm --prefix test ci
+npm --prefix test test
+```
+
+测试用 jsdom 加载 `bootstrap.js`，并模拟 Zotero 笔记对象和模型调用。两个可执行的 TODO 用例记录了已知的答案覆盖问题。这两个用例失败时，测试命令的退出状态不受影响。
+
+### Zotero 集成检查
+
+在 Zotero 测试配置中安装 XPI，在仓库根目录运行 `node test/zotero-mock-api.cjs`。在 Paper Partner 设置中把端点设为 `http://127.0.0.1:8765/v1/chat/completions`，API key 填 `test-key`。终端会显示收到的请求。终端按 Enter 返回固定答案，输入 `error` 后按 Enter 返回 HTTP 503。
+
+1. 在临时笔记的最后一段输入 `Q:` 问题，等过配置的触发延时，确认终端没有收到请求。在 Zotero 按 Enter，确认收到一条等待放行的请求。放行后确认问题正下方只有一条 `A[done]`。
+2. 在新笔记中暂停另一个请求，在运行标记下方添加带格式的文字，保持编辑器打开并放行响应。检查当前编辑器和重开后的笔记，确认文字、格式和答案都保留，且经过触发延时后没有重复请求。
+3. 分别在新笔记中暂停响应并修改上文或删除原问题。关掉笔记再重开以确认改动已保存，然后放行响应。修改上文时应出现 `A[stale]`，删除问题后旧答案不应写回。
+4. 对新问题从终端返回 HTTP 503。确认出现 `A[error]`，并在重开后核对问题和周围正文仍在。
+
+[反馈问题](https://github.com/QinSihan/zotero-paper-partner/issues)时，请附上 Zotero 版本、插件版本和复现步骤。
 
 这个项目使用了大量 AI 辅助开发，坦白说大约 99% 都是 vibe coding。原始 prompt / spec 公开放在 [`target.md`](./target.md) 中，方便你理解、复现或继续扩展这个想法。

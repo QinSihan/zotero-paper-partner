@@ -61,7 +61,7 @@ Zotero 7–10 (tested on Zotero 9 and 10.0.6). Any OpenAI-compatible API endpoin
 
 ## Development
 
-The plugin is a small JavaScript add-on: `bootstrap.js` contains the note processing and API logic, `prefs.xhtml` contains the settings UI, and `manifest.json` defines the add-on metadata. There is no dependency-install or build step.
+The plugin is a small JavaScript add-on: `bootstrap.js` contains the note processing and API logic, `prefs.xhtml` contains the settings UI, and `manifest.json` defines the add-on metadata. Packaging requires neither Node.js nor a build step.
 
 To package a modified version, run this command from the repository root (requires `zip`):
 
@@ -69,12 +69,28 @@ To package a modified version, run this command from the repository root (requir
 zip -j paper-partner.xpi manifest.json bootstrap.js prefs.xhtml icon.png icon@2x.png
 ```
 
-Install the resulting `paper-partner.xpi` in Zotero using the steps above. Before submitting a change, check it in a scratch note:
+Install the resulting `paper-partner.xpi` in Zotero using the steps above.
 
-- Add a short context paragraph and a `Q:` question, press Enter, and confirm an answer appears under the question.
-- Edit the context while a request is running and confirm an outdated answer is not silently written back as current.
-- Check that an API failure is shown as `A[error]` without losing the question or surrounding note text.
+### Automated note tests
 
-These are manual checks; the repository does not currently include an automated test suite. When [reporting an issue](https://github.com/QinSihan/zotero-paper-partner/issues), include your Zotero version, plugin version, and steps to reproduce.
+Run from the repository root with Node.js 24.15 or later in the 24.x series.
+
+```sh
+npm --prefix test ci
+npm --prefix test test
+```
+
+These tests load `bootstrap.js` with jsdom and stub the Zotero item and model call. The executable TODO tests document two known answer overwrite bugs. TODO failures do not change the exit status.
+
+### Zotero integration checks
+
+Install the XPI in a test profile and run `node test/zotero-mock-api.cjs` from the repository root. Set the Paper Partner endpoint to `http://127.0.0.1:8765/v1/chat/completions` and the API key to `test-key`. The terminal shows each request as it arrives. Press Enter there to send a fixed answer or type `error` and press Enter to return HTTP 503.
+
+1. Leave a `Q:` in the last paragraph of a scratch note. Wait for the configured trigger delay and confirm that the mock sees zero requests. Press Enter in Zotero and confirm that one request is held. Release it and verify exactly one `A[done]` directly below the question.
+2. In a fresh note, hold another request and add formatted text below the running marker. Release the reply while the editor is still open. Verify that the edit and answer both survive in the active editor and after reopening the note, and that the mock sees no repeat request after the trigger delay.
+3. In fresh notes, change the preceding context or delete the original question while a response is held. Close and reopen each note to confirm the edit was saved, then release the response. Expect `A[stale]` for the context edit and no old answer for the deleted question.
+4. For a fresh question, send HTTP 503 from the terminal. Verify that `A[error]` appears and that the question and surrounding text persist after reopening.
+
+When [reporting an issue](https://github.com/QinSihan/zotero-paper-partner/issues), include your Zotero version, plugin version, and steps to reproduce.
 
 This project was built with extensive AI assistance—honestly, roughly 99% vibe coding. The original prompt/spec is public in [`target.md`](./target.md) for anyone who wants to understand, rebuild, or extend the idea.
